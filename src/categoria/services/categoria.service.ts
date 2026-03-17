@@ -35,17 +35,25 @@ export class CategoriaService {
 
   async findByDescricao(descricao: string): Promise<Categoria[]> {
     return await this.CategoriaRepository.find({
-      where: { descricao: ILike(`%descricao%`) },
+      where: { descricao: ILike(`%${descricao}%`) },
     });
   }
 
   async update(categoria: Categoria): Promise<Categoria> {
-    await this.findById(categoria.id);
-    return await this.CategoriaRepository.save(categoria);
+    const buscaCategoria = await this.CategoriaRepository.preload(categoria);
+
+    if (!buscaCategoria) {
+      throw new HttpException(
+        'Categoria não encontrada!',
+        HttpStatus.NOT_FOUND,
+      );
+    }
+
+    return await this.CategoriaRepository.save(buscaCategoria);
   }
 
-  async delete(id: number): Promise<DeleteResult> {
+  async delete(id: number): Promise<void> {
     await this.findById(id);
-    return await this.CategoriaRepository.delete(id);
+    await this.CategoriaRepository.delete(id);
   }
 }
